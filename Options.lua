@@ -1,218 +1,426 @@
 local ADDON, ns = ...
+local B = ns.Blizz
 
--- Registro de combates PvP contra jugadores enemigos.
--- Forever cierra el registro de combate a los addons, asi que:
---   · una DERROTA se detecta por tu muerte y se atribuye al enemigo con el que
---     estabas peleando (tu objetivo o quien te tenia como objetivo)
---   · una VICTORIA se detecta por el mensaje de muerte honorable o porque el
---     enemigo con el que peleabas aparece muerto
-local ENGAGE_WINDOW = 15   -- segundos que un enemigo cuenta como "peleando contigo"
-local WIN_DEDUPE   = 15
-local DEATH_DEDUPE = 30
-local MAX_LOG      = 300
+-- Ventana de ajustes con el aspecto nativo de WoW: categorias a la izquierda y
+-- la pagina elegida a la derecha. Las explicaciones van en el tooltip.
+local W, H = 780, 560
+local COL2_X = 280
+local TOP_Y = 70           -- primera fila de contenido bajo el titulo de la pagina
+local LABEL_W = 220
 
-local engaged, seen, lastWin = {}, {}, {}
-local lastDeath = -999
-local acc = 0
+local win, catBox, pageBox
+local cats, pages, order, refreshables = {}, {}, {}, {}
+local current = "general"
 
--- ---------------------------------------------------------------------------
--- Datos de una unidad enemiga
--- ---------------------------------------------------------------------------
-local function InfoFromUnit(unit)
-    if not UnitExists(unit) then return nil end
-    local ok, hostile = pcall(function() return UnitCanAttack("player", unit) and UnitIsPlayer(unit) end)
-    if not ok or ns.isSecret(hostile) or not hostile then return nil end
+local function T(s) return ns.T(s) end
 
-    local okN, name, realm = pcall(UnitName, unit)
-    if not okN or type(name) ~= "string" or ns.isSecret(name) or name == "" then return nil end
-    local info = { name = name }
-    if type(realm) == "string" and not ns.isSecret(realm) and realm ~= "" then
-        info.key = name .. "-" .. realm
-    else
-        info.key = name
-    end
-
-    local okC, _, class = pcall(UnitClass, unit)
-    if okC and type(class) == "string" and not ns.isSecret(class) then info.class = class end
-
-    local okL, lv = pcall(UnitLevel, unit)
-    lv = okL and ns.num(lv) or nil
-    if lv and lv > 0 then info.level = lv end
-
-    local okG, guild = pcall(GetGuildInfo, unit)
-    if okG and type(guild) == "string" and not ns.isSecret(guild) and guild ~= "" then info.guild = guild end
-
-    local okD, dead = pcall(UnitIsDeadOrGhost, unit)
-    info.dead = (okD and not ns.isSecret(dead) and dead) and true or false
-    if info.dead and UnitIsFeignDeath then
-        local okF, fd = pcall(UnitIsFeignDeath, unit)
-        if okF and not ns.isSecret(fd) and fd then info.dead = false end
-    end
-    return info
+local function Track(w)
+    refreshables[#refreshables + 1] = w
+    return w
 end
 
--- ---------------------------------------------------------------------------
--- Guardado
--- ---------------------------------------------------------------------------
-local function Record(result, info)
-    local H = ns.db.history
-    local o = H.opponents[info.key]
-    if not o then
-        o = { name = info.name, wins = 0, losses = 0 }
-        H.opponents[info.key] = o
+local function RefreshAll()
+    for _, w in ipairs(refreshables) do
+        if w.Refresh then w:Refresh() end
     end
-    o.class = info.class or o.class
-    o.level = info.level or o.level
-    if info.guild then o.guild = info.guild end
-    if result == "win" then o.wins = o.wins + 1 else o.losses = o.losses + 1 end
-    o.last = time()
-    local zone = GetZoneText and GetZoneText() or ""
-    if zone ~= "" then o.zone = zone end
-
-    H.log[#H.log + 1] = { t = o.last, r = result, k = info.key, n = info.name, z = zone }
-    if ns.AddMark then ns.AddMark(result, info) end
-    while #H.log > MAX_LOG do table.remove(H.log, 1) end
-
-    ns.Print((result == "win" and "|cff55ff55Victoria|r" or "|cffff5555Derrota|r") ..
-        " contra " .. info.name .. (info.level and (" (Nv " .. info.level .. ")") or ""))
-    if ns.HistoryChanged then ns.HistoryChanged() end
 end
 
-local function CountWin(key, fallback)
-    local now = GetTime()
-    local info = engaged[key] or seen[key] or fallback
-    engaged[key] = nil
-    if not info then return end
-    if lastWin[key] and now - lastWin[key] < WIN_DEDUPE then return end
-    lastWin[key] = now
-    Record("win", info)
+local function Pct(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end
+local function PctInt(v) return string.format("%d%%", math.floor(v + 0.5)) end
+
+-- ---------------------------------------------------------------------------
+-- Maquetacion de una pagina en dos columnas
+-- ---------------------------------------------------------------------------
+local function NewPage(key, title, subtitle)
+    local p = CreateFrame("Frame", nil, pageBox)
+    p:SetAllPoints(pageBox)
+    p:Hide()
+    local t = p:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    t:SetPoint("TOPLEFT", 18, -16)
+    t:SetText(title)
+    local s = p:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    s:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -6)
+    s:SetWidth(500)
+    s:SetJustifyH("LEFT")
+    s:SetText(subtitle)
+    p.cols = { { x = 18, y = TOP_Y }, { x = COL2_X, y = TOP_Y } }
+    pages[key] = p
+    return p
 end
 
-function ns.HistoryTotals()
-    local w, l = 0, 0
-    for _, o in pairs(ns.db.history.opponents) do
-        w = w + (o.wins or 0)
-        l = l + (o.losses or 0)
-    end
-    return w, l
+local function Place(p, col, widget, height, dx)
+    local c = p.cols[col]
+    widget:SetPoint("TOPLEFT", p, "TOPLEFT", c.x + (dx or 0), -c.y)
+    c.y = c.y + height
+    return widget
 end
 
-function ns.HistoryClear()
-    wipe(ns.db.history.opponents)
-    wipe(ns.db.history.log)
-    wipe(ns.db.history.marks)
-    wipe(engaged); wipe(lastWin)
-    if ns.HistoryChanged then ns.HistoryChanged() end
+local function Header(p, col, text)
+    local c = p.cols[col]
+    if c.y > TOP_Y then c.y = c.y + 10 end
+    local h = p:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    h:SetText(text)
+    Place(p, col, h, 20)
+end
+
+local function CheckCustom(p, col, text, tip, get, set)
+    return Place(p, col, Track(B.Check(p, text, tip, get, set, LABEL_W)), 28)
+end
+
+local function Check(p, col, key, text, tip, after)
+    local db = ns.db
+    return CheckCustom(p, col, text, tip,
+        function() return db[key] end,
+        function(v)
+            db[key] = v
+            if after then after() end
+        end)
+end
+
+local function Slider(p, col, label, minV, maxV, step, get, set, fmt)
+    p.cols[col].y = p.cols[col].y + 22  -- hueco para el titulo del deslizador
+    return Place(p, col, Track(B.Slider(p, label, minV, maxV, step, get, set, fmt, 220)), 42, 6)
+end
+
+local function Dropdown(p, col, label, options, get, set, tip)
+    p.cols[col].y = p.cols[col].y + 20  -- hueco para el titulo del desplegable
+    -- la textura del desplegable tiene 16 px de margen a la izquierda
+    return Place(p, col, Track(B.Dropdown(p, label, 170, options, get, set, tip)), 40, -16)
+end
+
+local function PageButton(p, col, text, w, onClick)
+    p.cols[col].y = p.cols[col].y + 6
+    return Place(p, col, B.Button(p, text, w, 22, onClick), 30, 4)
+end
+
+local function Note(p, col, text)
+    local fs = p:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    fs:SetWidth(230)
+    fs:SetJustifyH("LEFT")
+    fs:SetText(text)
+    Place(p, col, fs, fs:GetStringHeight() + 6, 4)
+    return fs
 end
 
 -- ---------------------------------------------------------------------------
--- Seguimiento
+-- Paginas
 -- ---------------------------------------------------------------------------
-local function Touch(unit, inCombat, targetingMe)
-    local info = InfoFromUnit(unit)
-    if not info then return end
-    local now = GetTime()
-    local s = seen[info.key] or {}
-    for k, v in pairs(info) do s[k] = v end
-    s.lastSeen = now
-    seen[info.key] = s
+local function BuildGeneral()
+    local db = ns.db
+    local p = NewPage("general", T("General"), T("Idioma, estilo de los paneles y minimapa."))
 
-    if info.dead then
-        local e = engaged[info.key]
-        if e and now - e.lastSeen <= ENGAGE_WINDOW then CountWin(info.key) end
-        return
+    Header(p, 1, T("Interfaz"))
+    CheckCustom(p, 1, T("Mostrar el botón del minimapa"),
+        T("Botón para abrir los ajustes y el historial desde el minimapa."),
+        function() return not db.minimapHide end,
+        function(v)
+            db.minimapHide = not v
+            ns.UpdateMinimapButton()
+        end)
+    Check(p, 1, "locked", T("Bloquear la posición de los paneles"),
+        T("Impide mover los paneles por accidente. Desbloquéalos para arrastrarlos."),
+        function() if ns.UpdateAlertMover then ns.UpdateAlertMover() end end)
+
+    Dropdown(p, 2, T("Idioma"),
+        { { value = "es", text = "Español" }, { value = "en", text = "English" } },
+        function() return db.language end,
+        function(v)
+            if v == db.language then return end
+            ns.SetLanguage(v)
+            ns.Print(v == "en" and "English selected. Reloading interface..." or "Español seleccionado. Recargando la interfaz...")
+            C_Timer.After(0.2, function() ReloadUI() end)
+        end,
+        T("Cambiar el idioma recarga la interfaz."))
+
+    local themes = {}
+    for _, key in ipairs(ns.themeOrder) do
+        themes[#themes + 1] = { value = key, text = T(ns.themes[key].label) }
     end
-    if inCombat and (unit == "target" or targetingMe) then
-        local e = engaged[info.key] or {}
-        for k, v in pairs(info) do e[k] = v end
-        e.lastSeen = now
-        e.targetingMe = targetingMe and true or false
-        engaged[info.key] = e
+    Dropdown(p, 2, T("Estilo de los paneles"), themes,
+        function() return db.theme end,
+        function(v) ns.ApplyTheme(v) end,
+        T("Colores del panel de enemigos, los avisos y el historial."))
+end
+
+local function BuildAction()
+    local db = ns.db
+    local p = NewPage("action", T("Panel de acción"), T("El icono que te sugiere la siguiente habilidad."))
+
+    Header(p, 1, T("Mostrar"))
+    Check(p, 1, "showIcon", T("Mostrar el botón de rotación"),
+        T("Muestra el icono con la siguiente habilidad recomendada."))
+    Check(p, 1, "showKeybind", T("Mostrar la tecla asignada"),
+        T("Muestra en el icono la tecla de la barra de acción donde está la habilidad."))
+    Check(p, 1, "alwaysShow", T("Mostrar el panel aunque no haya objetivo"),
+        T("Si está desactivado, el panel solo aparece con un objetivo hostil o en combate."))
+    Check(p, 1, "onlyPlayers", T("Sugerir solo contra jugadores (ignorar mobs)"),
+        T("No sugiere habilidades cuando tu objetivo es un PNJ o un monstruo."))
+
+    Header(p, 2, T("Aspecto"))
+    Slider(p, 2, T("Tamaño del panel"), 0.6, 2, 0.05,
+        function() return db.scale end, function(v) db.scale = v end, Pct)
+    Slider(p, 2, T("Opacidad"), 0.3, 1, 0.05,
+        function() return db.alpha end, function(v) db.alpha = v end, Pct)
+
+    local cls = ns.ActiveClass and ns.ActiveClass()
+    if cls and cls.usesCombo then
+        Header(p, 2, T("Combate"))
+        Slider(p, 2, T("Puntos de combo para finalizar"), 3, 5, 1,
+            function() return db.finisherCP end, function(v) db.finisherCP = v end)
     end
 end
 
-local function IsMe(unitToken)
-    local ok, r = pcall(UnitIsUnit, unitToken, "player")
-    return ok and not ns.isSecret(r) and (r == true or r == 1)
-end
+local function BuildEnemies()
+    local db = ns.db
+    local p = NewPage("enemies", T("Enemigos"), T("Detecta jugadores enemigos por sus placas de nombre (tecla V)."))
 
-local function Tick()
-    local now = GetTime()
-    local inCombat = UnitAffectingCombat("player") and true or false
+    Header(p, 1, T("Panel"))
+    Check(p, 1, "showEnemies", T("Panel de enemigos cercanos"),
+        T("Lista de jugadores enemigos visibles. Clic en un nombre para marcarlo con calavera."))
+    Check(p, 1, "guildKillAnnounce", T("Anunciar kills en chat de hermandad"),
+        T("Envía un mensaje al chat de hermandad cada vez que ganas un combate."))
 
-    if UnitExists("target") then Touch("target", inCombat, IsMe("targettarget")) end
-    for i = 1, 40 do
-        local unit = "nameplate" .. i
-        if UnitExists(unit) then Touch(unit, inCombat, IsMe(unit .. "target")) end
-    end
-
-    for k, e in pairs(engaged) do
-        if now - e.lastSeen > 60 then engaged[k] = nil end
-    end
-    for k, s in pairs(seen) do
-        if now - s.lastSeen > 300 then seen[k] = nil end
-    end
-end
-
--- Mensaje de muerte honorable: se busca el nombre entre los enemigos recientes
-local function MakePattern(fmt)
-    if type(fmt) ~= "string" then return nil end
-    local p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
-    p = p:gsub("%%s", "(.+)")
-    p = p:gsub("%%d", "%%d+")
-    return "^" .. p .. "$"
-end
-
-ns.On("CHAT_MSG_COMBAT_HONOR_GAIN", function(msg)
-    if type(msg) ~= "string" or ns.isSecret(msg) then return end
-    local now = GetTime()
-    for key, e in pairs(engaged) do
-        if now - e.lastSeen <= ENGAGE_WINDOW * 2 and msg:find(e.name, 1, true) then
-            CountWin(key)
-            return
-        end
-    end
-    for _, fmt in ipairs({ COMBATLOG_HONORGAIN, COMBATLOG_HONORGAIN_NO_RANK }) do
-        local pat = MakePattern(fmt)
-        local name = pat and msg:match(pat)
-        if name then
-            local s = seen[name]
-            CountWin(name, s or { key = name, name = name })
-            return
-        end
-    end
-end)
-
-ns.On("PLAYER_DEAD", function()
-    local now = GetTime()
-    if now - lastDeath < DEATH_DEDUPE then return end
-    local best
-    for _, e in pairs(engaged) do
-        if now - e.lastSeen <= ENGAGE_WINDOW then
-            if not best
-                or (e.targetingMe and not best.targetingMe)
-                or (e.targetingMe == best.targetingMe and e.lastSeen > best.lastSeen) then
-                best = e
-            end
-        end
-    end
-    if best then
-        lastDeath = now
-        Record("loss", best)
-        wipe(engaged)
-    end
-end)
-
-ns.OnInit(function()
-    local driver = CreateFrame("Frame")
-    driver:SetScript("OnUpdate", function(_, elapsed)
-        acc = acc + elapsed
-        if acc < 0.25 then return end
-        acc = 0
-        local ok, err = pcall(Tick)
-        if not ok then
-            driver:SetScript("OnUpdate", nil)
-            geterrorhandler()(err)
+    Header(p, 1, T("Avisos"))
+    Check(p, 1, "nearbyAlert", T("Avisar cuando aparece un enemigo cerca"),
+        T("Aviso en pantalla cuando aparece un jugador enemigo nuevo."))
+    Check(p, 1, "targetAlert", T("Avisar cuando un enemigo me targetea"),
+        T("Aviso rojo cuando un jugador enemigo te pone como objetivo."))
+    Check(p, 1, "enemySound", T("Sonido en los avisos de enemigos"),
+        T("Reproduce el sonido de alerta de banda con cada aviso."))
+    PageButton(p, 1, T("Mover avisos"), 150, function()
+        db.locked = false
+        RefreshAll()
+        if ns.UpdateAlertMover then ns.UpdateAlertMover() end
+        if ns.Alert then
+            local ac = ns.UI.accent
+            ns.Alert(T("Arrastra este aviso donde quieras"), ac[1], ac[2], ac[3])
         end
     end)
-end)
+
+    Header(p, 2, T("Consejo"))
+    Note(p, 2, T("Activa las placas de nombre (V) para detectar enemigos. Forever oculta sus casteos y bufos en combate; el panel se guía por tu estado y objetivo."))
+end
+
+local function BuildPotion()
+    local db = ns.db
+    local p = NewPage("potion", T("Poción"), T("Aviso en pantalla cuando tu vida baja del límite."))
+    Header(p, 1, T("Aviso"))
+    Check(p, 1, "potionAlert", T("Avisar poción de salud con poca vida"),
+        T("Te recuerda tomar una poción cuando tu vida baja del límite."))
+    Slider(p, 1, T("Vida mínima para poción"), 10, 75, 5,
+        function() return db.potionThreshold end, function(v) db.potionThreshold = v end, PctInt)
+end
+
+local function BuildMap()
+    local db = ns.db
+    local p = NewPage("map", T("Mapa"), T("Calaveras en el mapa del mundo donde acaba cada combate."))
+    local refresh = function() if ns.RefreshMapMarks then ns.RefreshMapMarks() end end
+
+    Header(p, 1, T("Calaveras"))
+    Check(p, 1, "showMapMarks", T("Mostrar calaveras de combate en el mapa"),
+        T("Verde si ganaste y roja si moriste, en el punto donde acabó el combate."), refresh)
+    Check(p, 1, "showWinMarks", T("Mostrar victorias (verde)"), nil, refresh)
+    Check(p, 1, "showLossMarks", T("Mostrar derrotas (rojo)"), nil, refresh)
+
+    Dropdown(p, 2, T("Periodo de calaveras"), {
+        { value = "all",   text = T("todas") },
+        { value = "day",   text = T("últimas 24 h") },
+        { value = "week",  text = T("última semana") },
+        { value = "month", text = T("último mes") },
+    }, function() return db.mapMarkPeriod end, function(v)
+        db.mapMarkPeriod = v
+        refresh()
+    end)
+end
+
+local function Summary(w, l)
+    local total = w + l
+    if total == 0 then return T("sin combates todavía") end
+    return string.format(T("Victorias %d · Derrotas %d"), w, l) ..
+        "\n" .. string.format("%.1f%% ", w / total * 100) .. T("de victorias")
+end
+
+local function BuildHistory()
+    local p = NewPage("history", T("Historial"), T("Tus victorias y derrotas contra jugadores y en campos de batalla."))
+
+    Header(p, 1, T("Combates contra jugadores"))
+    local fights = Note(p, 1, " \n ")
+    PageButton(p, 1, T("Abrir historial de combates"), 220, function()
+        win:Hide()   -- el historial tiene "Volver" para regresar aqui
+        ns.OpenHistory("fights", true)
+    end)
+
+    Header(p, 2, T("Campos de batalla"))
+    local bgs = Note(p, 2, " \n ")
+    PageButton(p, 2, T("Abrir campos de batalla"), 220, function()
+        win:Hide()
+        ns.OpenHistory("bg", true)
+    end)
+
+    p.OnShowPage = function()
+        fights:SetText(Summary(ns.HistoryTotals()))
+        bgs:SetText(Summary(ns.BGTotals()))
+    end
+end
+
+local function BuildSpells()
+    local p = NewPage("spells", T("Hechizos"), T("Habilidades de tu clase que usa el panel de acción."))
+    local rows = {}
+
+    local function Row(i)
+        local r = rows[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, p)
+        r:SetSize(500, 22)
+        r:SetPoint("TOPLEFT", p, "TOPLEFT", 18, -(TOP_Y + (i - 1) * 24))
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(20, 20)
+        r.icon:SetPoint("LEFT")
+        r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        r.name = r:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
+        r.status = r:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        r.status:SetPoint("LEFT", r, "LEFT", 260, 0)
+        rows[i] = r
+        return r
+    end
+
+    p.OnShowPage = function()
+        ns.RefreshSpells()
+        local cls = ns.ActiveClass and ns.ActiveClass()
+        local n = 0
+        for _, key in ipairs((cls and cls.spellOrder) or {}) do
+            n = n + 1
+            local e, def = ns.spells[key], cls.spellDefs[key]
+            local r = Row(n)
+            r.icon:SetTexture((e and e.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
+            r.name:SetText(def.label)
+            if e and e.known then
+                r.icon:SetDesaturated(false)
+                r.name:SetTextColor(1, 1, 1)
+                r.status:SetText("|cff55ff55" .. tostring(e.name) .. "|r")
+            elseif e and e.name then
+                r.icon:SetDesaturated(true)
+                r.name:SetTextColor(0.6, 0.6, 0.6)
+                r.status:SetText("|cff888888" .. T("(aún no aprendido)") .. "|r")
+            else
+                r.icon:SetDesaturated(true)
+                r.name:SetTextColor(0.6, 0.6, 0.6)
+                r.status:SetText("|cffff5555" .. T("no encontrado") .. "|r")
+            end
+            r:Show()
+        end
+        for i = n + 1, #rows do rows[i]:Hide() end
+    end
+
+    local btn = B.Button(p, T("Comprobar de nuevo"), 170, 22, function() p.OnShowPage() end)
+    btn:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 18, 14)
+end
+
+-- ---------------------------------------------------------------------------
+-- Categorias
+-- ---------------------------------------------------------------------------
+local function SelectCategory(key)
+    if not pages[key] then key = "general" end
+    current = key
+    B.CloseMenu()
+    for k, p in pairs(pages) do
+        if k == key then p:Show() else p:Hide() end
+    end
+    for k, b in pairs(cats) do
+        if k == key then
+            b:LockHighlight()
+            b.text:SetFontObject(GameFontHighlight)
+        else
+            b:UnlockHighlight()
+            b.text:SetFontObject(GameFontNormal)
+        end
+    end
+    local p = pages[key]
+    if p.OnShowPage then p.OnShowPage() end
+end
+
+local function AddCategory(key, text)
+    local i = #order + 1
+    order[i] = key
+    local b = CreateFrame("Button", nil, catBox)
+    b:SetSize(164, 22)
+    b:SetPoint("TOPLEFT", catBox, "TOPLEFT", 8, -10 - (i - 1) * 24)
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    b.text = b:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    b.text:SetPoint("LEFT", 8, 0)
+    b.text:SetText(text)
+    b:SetScript("OnClick", function()
+        B.Sound("IG_MAINMENU_OPTION")
+        SelectCategory(key)
+    end)
+    cats[key] = b
+end
+
+-- ---------------------------------------------------------------------------
+-- Ventana
+-- ---------------------------------------------------------------------------
+local function Build()
+    win = B.Dialog("PvPCompassOptions", W, H, "PvP Compass")
+    win:Hide()
+
+    catBox = B.Box(win)
+    catBox:SetPoint("TOPLEFT", 22, -34)
+    catBox:SetPoint("BOTTOMLEFT", 22, 52)
+    catBox:SetWidth(180)
+
+    pageBox = B.Box(win)
+    pageBox:SetPoint("TOPLEFT", catBox, "TOPRIGHT", 10, 0)
+    pageBox:SetPoint("BOTTOMRIGHT", -22, 52)
+
+    AddCategory("general", T("General"))
+    AddCategory("action", T("Panel de acción"))
+    AddCategory("enemies", T("Enemigos"))
+    AddCategory("potion", T("Poción"))
+    AddCategory("map", T("Mapa"))
+    AddCategory("history", T("Historial"))
+    AddCategory("spells", T("Hechizos"))
+
+    BuildGeneral()
+    BuildAction()
+    BuildEnemies()
+    BuildPotion()
+    BuildMap()
+    BuildHistory()
+    BuildSpells()
+
+    local cls = ns.ActiveClass and ns.ActiveClass()
+    local ver = catBox:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    ver:SetPoint("BOTTOMLEFT", 12, 10)
+    ver:SetPoint("RIGHT", -8, 0)
+    ver:SetJustifyH("LEFT")
+    ver:SetText("v" .. ns.version .. ((cls and cls.label) and ("\n" .. cls.label) or ""))
+
+    local reset = B.Button(win, T("Restablecer posiciones"), 190, 22, function() ns.ResetPositions() end)
+    reset:SetPoint("BOTTOMLEFT", 22, 18)
+    local close = B.Button(win, T("Cerrar"), 110, 22, function() win:Hide() end)
+    close:SetPoint("BOTTOMRIGHT", -22, 18)
+
+    win:SetScript("OnShow", function()
+        B.Sound("IG_MAINMENU_OPEN")
+        RefreshAll()
+        SelectCategory(current)
+    end)
+    win:SetScript("OnHide", function()
+        B.CloseMenu()
+        B.Sound("IG_MAINMENU_CLOSE")
+    end)
+
+    if UISpecialFrames then table.insert(UISpecialFrames, "PvPCompassOptions") end
+end
+
+function ns.ShowOptions()
+    if win and not win:IsShown() then win:Show() end
+end
+
+function ns.ToggleOptions()
+    if not win then return end
+    if win:IsShown() then win:Hide() else win:Show() end
+end
+
+ns.OnInit(Build)
