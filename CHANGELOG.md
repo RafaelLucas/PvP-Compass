@@ -2,6 +2,154 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.13.3]
+
+### Cambiado
+
+- En la lista de enemigos cercanos, el icono de rol va siempre sin transparencia, también cuando el rol es una suposición por la clase. En las placas se sigue viendo atenuado y con "?".
+
+## [0.13.2]
+
+### Cambiado
+
+- El icono de rol se puede desplazar hasta 100 px en cada sentido (antes 60), con las barras Posición X y Posición Y o arrastrándolo.
+
+## [0.13.1]
+
+### Añadido
+
+- Barras **Posición X** y **Posición Y** (de -60 a 60 px) bajo la placa de ejemplo. Van sincronizadas con el arrastre del icono y con los botones de posición.
+
+### Corregido
+
+- El icono de rol salía recortado y oscuro: se cogía un trozo equivocado de la textura de roles. Ahora usa los cuadros correctos (67/256, los de `GetTexCoordsForRole`), en las placas y en la lista de enemigos.
+- La nota "Consejo" de Ajustes > Enemigos pasa a la columna izquierda para dejar sitio a las barras.
+
+## [0.13.0]
+
+### Añadido
+
+- **Posición del icono de rol** en Ajustes > Enemigos:
+  - Una placa de ejemplo que imita la de un enemigo: nombre, hermandad, barra con la cifra, emblema y nivel.
+  - Botones **Arriba**, **Izquierda**, **Derecha** y **Restablecer**.
+  - Arrastrando el icono del ejemplo se afina la posición, hasta 60 px en cada sentido. Las placas del juego se actualizan al momento.
+
+### Corregido
+
+- En las placas de enemigo con barra de vida, el icono tapaba el nombre: se anclaba al borde superior de la placa, que allí queda a la altura del nombre. Ahora "Arriba" lo pone encima del nombre. "Izquierda" y "Derecha" lo colocan junto a la barra de vida, por fuera del emblema de facción y de la caja del nivel.
+- El rol posible se veía poco: el icono pasa del 55 % al 70 % de opacidad y el "?" es más grande.
+
+## [0.12.4]
+
+### Añadido
+
+- `/pvpc rolestest` (temporal): durante 60 s pone el icono de rol en todas las placas, también las de PNJ, para comprobar en el juego que el icono se ve y dónde queda.
+
+### Cambiado
+
+- `/pvpc debug` ya no intenta medir las placas: en Forever son regiones restringidas, y medirlas daba error y marcaba el addon ("Lua Taint").
+- Ahora enseña primero las placas de jugadores, con un resumen de cuántas hay de PNJ.
+
+## [0.12.3]
+
+### Corregido
+
+- `/pvpc debug` se cortaba al llegar a los iconos de rol si el juego ocultaba la posición de la placa (valor secreto). Ahora cada dato se lee por separado: lo oculto sale como `<secreto>`, y si algo falla se indica en su línea sin detener el resto del diagnóstico.
+
+## [0.12.2]
+
+### Añadido
+
+- `/pvpc debug` muestra el estado de los iconos de rol y, para cada placa enemiga visible, por qué se muestra o no su icono: placa encontrada o bloqueada, rol, textura y posición. Sirve para investigar que el icono no aparezca en el juego.
+
+## [0.12.1]
+
+### Cambiado
+
+- Ajustes > General reorganizado:
+  - Botón **Abrir historial de combates**. Su botón "Volver" te devuelve a Ajustes.
+  - Botón **Desbloquear paneles / Bloquear paneles**, que sustituye a la casilla de bloqueo. Al desbloquear se pueden arrastrar el panel de acción, la lista de enemigos y el aviso en pantalla.
+  - **Restablecer posiciones** pasa del pie de la ventana a esta sección.
+- Bloquear desde el minimapa, con `/pvpc lock` o `/pvpc unlock`, o con "Mover avisos" actualiza el botón y muestra u oculta el aviso al momento.
+
+## [0.12.0]
+
+### Añadido
+
+- **Rol del enemigo** (tanque, sanador o DPS) en un icono encima de la placa de cada jugador enemigo y delante de su nombre en la lista de enemigos cercanos. El sanador se ve grande y con brillo verde.
+- El rol se deduce de la clase y de los beneficios que se pueden leer:
+  - Pistas de talento, como Forma de las Sombras, lechúcico, Sello de orden o Presteza de la naturaleza: dan un rol **seguro**.
+  - Formas y actitudes que tiene cualquiera de esa clase: dan un rol **posible**, atenuado y con "?". Nunca cambian un rol deducido por talento.
+- El addon recuerda el rol de cada enemigo 60 días, con un máximo de 2.000 enemigos.
+- Opción en Ajustes > Enemigos: "Mostrar el rol (tanque, sanador o DPS)", activada por defecto.
+
+## [0.11.4]
+
+### Corregido
+
+- Aviso de enemigo cerca: el icono de clase era mucho más grande que el texto; ahora va a juego con el nombre. El icono de "TE ESTÁ TARGETEANDO" también se ha ajustado.
+
+## [0.11.3]
+
+### Corregido
+
+- Lista de enemigos cercanos: cada enemigo ocupa una sola línea. Con los nombres compuestos ("Aeronx Supremus Nv 60") el nivel saltaba a una segunda línea; ahora el nivel va justo después del nombre, el nombre se corta con "…" si es muy largo y el panel es algo más ancho.
+
+## [0.11.2]
+
+### Añadido
+
+- Ranking de hermandad: columna **%** (victorias / (victorias + muertes)) con los mismos colores que el historial (verde desde 60 %, amarillo desde 40 %, rojo por debajo); se puede ordenar por ella.
+- Botón **Volver** en el ranking cuando se abre desde el historial o desde Ajustes.
+
+### Corregido
+
+- El contador del ranking decía "1 jugadores".
+
+## [0.11.1]
+
+### Añadido
+
+- Comando temporal `/pvpc roles`: durante 2 minutos comprueba qué deja leer WoW Forever de los jugadores enemigos (beneficios y formas dentro y fuera de combate, lanzamientos, registro de combate y marcador del campo de batalla) y lo resume en el chat. Sirve para preparar el icono de rol (tanque, sanador o DPS) en las placas de nombre; se quitará cuando exista esa función.
+
+## [0.11.0]
+
+### Añadido
+
+- **Ranking PvP de hermandad** (`/pvpc ranking`, Alt + clic en el minimapa o botón "Ranking" del historial): podio con los 5 mejores y tabla con Total, Mundo, BG, una columna por campo de batalla, Muertes y K/D. Se puede ver de siempre, de este mes o de esta semana (de lunes a domingo), filtrar por clase y mostrar u ocultar el apellido.
+- Los números se comparten de forma automática y oculta con los miembros de la hermandad que tengan PvP Compass. Cada uno reenvía los datos de los que no están conectados, así que salen todos aunque no coincidáis en el juego.
+- Cuenta las victorias que ya detecta el addon (golpe final y muertes honorables atribuidas). Las muertes propias cuentan todas en los campos de batalla y, en el mundo, solo las atribuidas a un enemigo.
+- Ajustes > Historial: casilla "Compartir mis datos con la hermandad" (activada por defecto) y botón para abrir el ranking.
+- Pruebas automáticas del addon fuera del juego en la carpeta `tests/` (`cd tests && npm install && npm test`).
+
+### Notas
+
+- El total de "Siempre" arranca con tu historial anterior; las columnas de mundo, BG y cada campo empiezan a contar con esta versión.
+- Quien deja la hermandad desaparece del ranking y sus datos se borran a los 30 días.
+
+## [0.10.6]
+
+### Cambiado
+
+- El aviso de poción se ve mucho más: icono de poción de vida a cada lado ("[poción] ¡Tómate la Poti! [poción]") y, debajo, tu vida en rojo ("Vida 28%") cuando el juego deja leerla.
+- El aviso de poción tiene prioridad: mientras se muestra, no lo tapan los avisos de enemigo cerca o de que te targetean.
+
+## [0.10.5]
+
+### Cambiado
+
+- Avisos de enemigo más claros, en dos líneas. Enemigo cerca: icono de su clase, nombre completo en el color de su clase y "cerca"; debajo, clase, nivel (coloreado según la diferencia con el tuyo) y hermandad.
+- Cuando un enemigo te targetea: "⚠ TE ESTÁ TARGETEANDO ⚠" en rojo y, debajo, quién es (icono, nombre completo, clase, nivel y hermandad).
+- La lista de enemigos muestra el nombre completo (nombre y apellido).
+
+## [0.10.4]
+
+### Añadido
+
+- Diagnóstico del aviso de poción en `/pvpc debug`: cómo lee el juego tu vida (`UnitHealth`, `UnitHealthMax`, `UnitHealthPercent`), si está oculta en combate y por qué no se avisó en la última comprobación.
+- `/pvpc debug` avisa si el radar de enemigos (que también comprueba la poción) se detuvo por un error, y muestra el error.
+- Comando `/pvpc poti` (`/pvpc potion`) para mostrar el aviso de poción y comprobar que se ve.
+
 ## [0.10.3]
 
 ### Cambiado

@@ -25,6 +25,10 @@ ns.defaults = {
     alwaysShow = false,
     finisherCP = 5,
     showEnemies = true,
+    showRoles = true,
+    rolePos = "top",
+    roleX = 0,
+    roleY = 0,
     enemySound = true,
     nearbyAlert = true,
     targetAlert = true,
@@ -41,6 +45,9 @@ ns.defaults = {
     enemyPos = { "TOP", "TOP", 0, -150 },
     alertPos = { "TOP", "TOP", 0, -220 },
     history = { opponents = {}, log = {}, marks = {}, bgs = {} },
+    rankingShare = true,
+    ranking = { me = {}, guilds = {} },
+    roles = {},
 }
 
 function ns.CopyDefaults(dst, src)
@@ -79,22 +86,27 @@ local function ReadString(v)
     if type(v) == "string" and not ns.isSecret(v) and v ~= "" then return v end
 end
 
--- Nombre completo del personaje. En WoW Forever los nombres son compuestos:
+-- Nombre completo de una unidad. En WoW Forever los nombres son compuestos:
 -- UnitName devuelve ("Uiss", "Sorry") y GetUnitName(unit, true) "Uiss Sorry".
-function ns.PlayerFullName()
+-- Devuelve nil si el juego no deja leerlo (por ejemplo, oculto en combate).
+function ns.UnitFullName(unit)
     if GetUnitName then
-        local ok, full = pcall(GetUnitName, "player", true)
+        local ok, full = pcall(GetUnitName, unit, true)
         full = ok and ReadString(full)
         if full then return full end
     end
     if UnitName then
-        local ok, name, second = pcall(UnitName, "player")
+        local ok, name, second = pcall(UnitName, unit)
         name = ok and ReadString(name)
         second = ok and ReadString(second)
         if name and second then return name .. " " .. second end
         if name then return name end
     end
-    return ns.L("Jugador", "Player")
+    return nil
+end
+
+function ns.PlayerFullName()
+    return ns.UnitFullName("player") or ns.L("Jugador", "Player")
 end
 
 -- ---------------------------------------------------------------------------
@@ -159,6 +171,14 @@ function ns.ResetPositions()
     ns.Print(ns.T("Posiciones restablecidas."))
 end
 
+-- Bloquea o desbloquea todo lo que se puede mover (panel de accion, lista de enemigos y avisos)
+function ns.SetLocked(locked)
+    ns.db.locked = locked and true or false
+    if ns.UpdateAlertMover then ns.UpdateAlertMover() end
+    if ns.RefreshOptions then ns.RefreshOptions() end
+    ns.Print(ns.db.locked and ns.T("Posicion bloqueada.") or ns.T("Posicion desbloqueada: arrastra los paneles para moverlos."))
+end
+
 SLASH_PVPCOMPASS1 = "/pvpc"
 SLASH_PVPCOMPASS2 = "/pvpcompass"
 SlashCmdList["PVPCOMPASS"] = function(msg)
@@ -168,17 +188,23 @@ SlashCmdList["PVPCOMPASS"] = function(msg)
     elseif msg == "debug" then
         if ns.Debug then ns.Debug() end
     elseif msg == "lock" or msg == "bloquear" then
-        ns.db.locked = true
-        ns.Print(ns.T("Posicion bloqueada."))
+        ns.SetLocked(true)
     elseif msg == "unlock" or msg == "desbloquear" then
-        ns.db.locked = false
-        ns.Print(ns.T("Posicion desbloqueada: arrastra los paneles para moverlos."))
+        ns.SetLocked(false)
+    elseif msg == "rolestest" or msg == "rolesprueba" then
+        if ns.RolesTest then ns.RolesTest() end
     elseif msg == "reset" then
         ns.ResetPositions()
     elseif msg == "historial" or msg == "history" or msg == "h" then
         if ns.ToggleHistory then ns.ToggleHistory() end
     elseif msg == "bg" or msg == "campos" then
         if ns.OpenHistory then ns.OpenHistory("bg") end
+    elseif msg == "roles" then
+        if ns.RolesProbeToggle then ns.RolesProbeToggle() end
+    elseif msg == "ranking" or msg == "rank" then
+        if ns.ToggleRanking then ns.ToggleRanking() end
+    elseif msg == "poti" or msg == "potion" then
+        if ns.TestPotionAlert then ns.TestPotionAlert() end
     elseif msg == "marcar" or msg == "mark" then
         if ns.MarkTest then ns.MarkTest() end
     elseif msg == "icono" or msg == "icon" then
@@ -193,6 +219,6 @@ SlashCmdList["PVPCOMPASS"] = function(msg)
         ns.Print("Español seleccionado. Recargando la interfaz...")
         C_Timer.After(0.2, function() ReloadUI() end)
     else
-        ns.Print(ns.T("Comandos: /pvpc (ajustes) · /pvpc lock · /pvpc unlock · /pvpc icono · /pvpc reset · /pvpc historial · /pvpc bg · /pvpc marcar · /pvpc en · /pvpc es · /pvpc debug"))
+        ns.Print(ns.T("Comandos: /pvpc (ajustes) · /pvpc lock · /pvpc unlock · /pvpc icono · /pvpc reset · /pvpc historial · /pvpc bg · /pvpc ranking · /pvpc marcar · /pvpc poti · /pvpc en · /pvpc es · /pvpc debug"))
     end
 end

@@ -103,6 +103,7 @@ local function Record(result, info, how, position, recordedAt)
     o.level = info.level or o.level
     if info.guild then o.guild = info.guild end
     if result == "win" then o.wins = o.wins + 1 else o.losses = o.losses + 1 end
+    if ns.RankingOnHistoryResult then ns.RankingOnHistoryResult(result) end
     o.last = recordedAt or time()
     local zone = GetZoneText and GetZoneText() or ""
     if zone ~= "" then o.zone = zone end

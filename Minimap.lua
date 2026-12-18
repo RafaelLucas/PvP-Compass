@@ -54,8 +54,9 @@ ns.OnInit(function()
 
     btn:SetScript("OnClick", function(_, button)
         if button == "RightButton" then
-            ns.db.locked = not ns.db.locked
-            ns.Print(ns.db.locked and ns.T("Posicion bloqueada.") or ns.T("Posicion desbloqueada: arrastra los paneles para moverlos."))
+            ns.SetLocked(not ns.db.locked)
+        elseif IsAltKeyDown and IsAltKeyDown() then
+            if ns.ToggleRanking then ns.ToggleRanking() end
         elseif IsControlKeyDown and IsControlKeyDown() then
             if ns.ToggleHistory then ns.ToggleHistory() end
         elseif IsShiftKeyDown() then
@@ -72,6 +73,7 @@ ns.OnInit(function()
         GameTooltip:AddLine("PvP Compass", ac[1], ac[2], ac[3])
         GameTooltip:AddLine(ns.T("Clic: abrir ajustes"), 1, 1, 1)
         GameTooltip:AddLine(ns.T("Ctrl + clic: historial de combates"), 1, 1, 1)
+        GameTooltip:AddLine(ns.T("Alt + clic: ranking de hermandad"), 1, 1, 1)
         GameTooltip:AddLine(ns.T("Mayús + clic: mostrar u ocultar el panel"), 1, 1, 1)
         GameTooltip:AddLine(ns.T("Clic derecho: bloquear o desbloquear"), 1, 1, 1)
         GameTooltip:AddLine(ns.T("Arrastrar: mover el botón"), 0.6, 0.65, 0.72)
