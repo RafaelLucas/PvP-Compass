@@ -1,0 +1,12 @@
+{
+  "name": "pvpcompass-tests",
+  "private": true,
+  "description": "Pruebas de PvP Compass fuera del juego (Lua en JavaScript con fengari)",
+  "scripts": {
+    "test": "node run.js --all"
+  },
+  "dependencies": {
+    "fengari": "^0.1.4",
+    "luaparse": "^0.3.1"
+  }
+}

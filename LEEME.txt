@@ -1,4 +1,4 @@
-PvP Compass v0.10.3  (todas las clases, WoW Forever)
+PvP Compass v0.12.1  (todas las clases, WoW Forever)
 
 INSTALAR
 1. Cierra el juego.
@@ -10,6 +10,8 @@ INSTALAR
 AJUSTES
 La ventana tiene el aspecto nativo de WoW y se organiza por categorias a la izquierda:
 General, Panel de accion, Enemigos, Pocion, Mapa, Historial y Hechizos.
+En General: abrir el historial, desbloquear o bloquear los paneles para
+moverlos y restablecer sus posiciones.
 Pasa el raton por encima de una opcion para ver que hace.
 
 COMANDOS
@@ -19,9 +21,22 @@ COMANDOS
 /pvpc reset      restablecer posiciones
 /pvpc debug      diagnostico: estado, mapa, historial y calaveras guardadas/dibujadas
 /pvpc marcar     prueba el marcado con calavera sobre tu objetivo actual
+/pvpc poti       muestra el aviso de pocion para comprobar que se ve
+/pvpc roles      (temporal) prueba 2 min que datos de los enemigos deja leer el juego
 /pvpc historial  abre el historial de combates (tambien Ctrl+clic en el minimapa)
 /pvpc bg         abre el historial en la pestana de campos de batalla
+/pvpc ranking    abre el ranking PvP de la hermandad (tambien Alt+clic en el minimapa)
 /pvpc en | es    cambia el idioma a ingles o espanol (recarga la interfaz)
+
+RANKING DE HERMANDAD
+Podio con los 5 mejores y tabla por jugador: Total, Mundo, BG, cada campo, Muertes, K/D y %.
+Siempre, este mes o esta semana (lunes a domingo), con filtro por clase.
+Solo aparecen los miembros que tienen PvP Compass. Los datos se comparten solos y se
+reenvian entre todos, asi que ves tambien a los que no estan conectados.
+Cuenta las victorias que detecta el addon; las muertes cuentan todas en campos de batalla
+y en el mundo solo las atribuidas a un enemigo. El total de "Siempre" incluye tu historial
+anterior; el resto de columnas empieza a contar desde la version 0.11.0.
+Para no enviar tus numeros: Ajustes > Historial > "Compartir mis datos con la hermandad".
 
 MAPA
 Las victorias se marcan en verde y las derrotas en rojo, con tooltip del rival, metodo y fecha.
@@ -39,7 +54,19 @@ ANUNCIO EN HERMANDAD
 Si lo activas en Ajustes > Enemigos, cada victoria se anuncia en el chat de hermandad:
   Uiss Sorry (nivel 38) ha matado a Usoo Lala (Cazador, nivel 34)
 
+AVISO DE POCION
+Con poca vida sale "¡Tomate la Poti!" con el icono de la pocion a cada lado
+y tu vida debajo. El limite se ajusta en Ajustes > Pocion.
+
+ROL DEL ENEMIGO
+Encima de la placa de cada jugador enemigo sale un icono: tanque, sanador o
+DPS. El sanador va grande y con brillo verde para verlo rapido. Si es una
+suposicion por su clase, sale atenuado y con "?". El addon recuerda lo que
+ha visto de cada enemigo 60 dias. Se quita en Ajustes > Enemigos.
+
 LISTA DE ENEMIGOS
+Avisos en pantalla: enemigo cerca (clase, nombre, nivel y hermandad) y
+"TE ESTA TARGETEANDO" con quien es. Se desactivan en Ajustes > Enemigos.
 Clic izquierdo sobre un nombre: lo marca con la calavera (otro clic la quita).
 En banda hace falta ser lider o ayudante.
 

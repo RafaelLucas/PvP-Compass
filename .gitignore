@@ -5,3 +5,6 @@ Thumbs.db
 # Paquetes generados
 *.zip
 .release/
+
+# Pruebas
+tests/node_modules/

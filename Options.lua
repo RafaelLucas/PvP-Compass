@@ -107,7 +107,7 @@ end
 -- ---------------------------------------------------------------------------
 local function BuildGeneral()
     local db = ns.db
-    local p = NewPage("general", T("General"), T("Idioma, estilo de los paneles y minimapa."))
+    local p = NewPage("general", T("General"), T("Idioma, estilo, minimapa, historial y posición de los paneles."))
 
     Header(p, 1, T("Interfaz"))
     CheckCustom(p, 1, T("Mostrar el botón del minimapa"),
@@ -117,9 +117,24 @@ local function BuildGeneral()
             db.minimapHide = not v
             ns.UpdateMinimapButton()
         end)
-    Check(p, 1, "locked", T("Bloquear la posición de los paneles"),
-        T("Impide mover los paneles por accidente. Desbloquéalos para arrastrarlos."),
-        function() if ns.UpdateAlertMover then ns.UpdateAlertMover() end end)
+
+    Header(p, 1, T("Historial"))
+    PageButton(p, 1, T("Abrir historial de combates"), 220, function()
+        win:Hide()   -- el historial tiene "Volver" para regresar aqui
+        ns.OpenHistory("fights", true)
+    end)
+
+    Header(p, 1, T("Posición de los paneles"))
+    local lockBtn
+    lockBtn = PageButton(p, 1, T("Desbloquear paneles"), 220, function()
+        ns.SetLocked(not db.locked)
+    end)
+    lockBtn.Refresh = function()
+        lockBtn:SetText(db.locked and T("Desbloquear paneles") or T("Bloquear paneles"))
+    end
+    Track(lockBtn)
+    Note(p, 1, T("Arrastra el panel de acción, la lista de enemigos y los avisos."))
+    PageButton(p, 1, T("Restablecer posiciones"), 220, function() ns.ResetPositions() end)
 
     Dropdown(p, 2, T("Idioma"),
         { { value = "es", text = "Español" }, { value = "en", text = "English" } },
@@ -177,6 +192,9 @@ local function BuildEnemies()
     Header(p, 1, T("Panel"))
     Check(p, 1, "showEnemies", T("Panel de enemigos cercanos"),
         T("Lista de jugadores enemigos visibles. Clic en un nombre para marcarlo con calavera."))
+    Check(p, 1, "showRoles", T("Mostrar el rol (tanque, sanador o DPS)"),
+        T("Icono encima de la placa de cada jugador enemigo. Con \"?\" cuando es una suposición por su clase."),
+        function() if ns.RolePlatesRefresh then ns.RolePlatesRefresh() end end)
     Check(p, 1, "guildKillAnnounce", T("Anunciar kills en chat de hermandad"),
         T("Envía un mensaje al chat de hermandad cada vez que ganas un combate."))
 
@@ -188,9 +206,7 @@ local function BuildEnemies()
     Check(p, 1, "enemySound", T("Sonido en los avisos de enemigos"),
         T("Reproduce el sonido de alerta de banda con cada aviso."))
     PageButton(p, 1, T("Mover avisos"), 150, function()
-        db.locked = false
-        RefreshAll()
-        if ns.UpdateAlertMover then ns.UpdateAlertMover() end
+        ns.SetLocked(false)
         if ns.Alert then
             local ac = ns.UI.accent
             ns.Alert(T("Arrastra este aviso donde quieras"), ac[1], ac[2], ac[3])
@@ -255,6 +271,14 @@ local function BuildHistory()
     PageButton(p, 2, T("Abrir campos de batalla"), 220, function()
         win:Hide()
         ns.OpenHistory("bg", true)
+    end)
+
+    Header(p, 1, T("Ranking de hermandad"))
+    Check(p, 1, "rankingShare", T("Compartir mis datos con la hermandad"),
+        T("Envía tus números del ranking a la hermandad. Aunque lo desactives, verás y reenviarás los de los demás."))
+    PageButton(p, 1, T("Abrir ranking de hermandad"), 220, function()
+        win:Hide()
+        if ns.OpenRanking then ns.OpenRanking("options") end
     end)
 
     p.OnShowPage = function()
@@ -396,8 +420,6 @@ local function Build()
     ver:SetJustifyH("LEFT")
     ver:SetText("v" .. ns.version .. ((cls and cls.label) and ("\n" .. cls.label) or ""))
 
-    local reset = B.Button(win, T("Restablecer posiciones"), 190, 22, function() ns.ResetPositions() end)
-    reset:SetPoint("BOTTOMLEFT", 22, 18)
     local close = B.Button(win, T("Cerrar"), 110, 22, function() win:Hide() end)
     close:SetPoint("BOTTOMRIGHT", -22, 18)
 
@@ -412,6 +434,10 @@ local function Build()
     end)
 
     if UISpecialFrames then table.insert(UISpecialFrames, "PvPCompassOptions") end
+end
+
+function ns.RefreshOptions()
+    if win then RefreshAll() end
 end
 
 function ns.ShowOptions()

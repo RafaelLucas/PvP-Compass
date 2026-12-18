@@ -612,6 +612,11 @@ local function Build()
     tabFights:SetPoint("TOPLEFT", 170, -7)
     tabBG = UI.MakeButton(win, ns.T("Campos de batalla"), 140, 22, function() ns.OpenHistory("bg") end)
     tabBG:SetPoint("LEFT", tabFights, "RIGHT", 6, 0)
+    local rankBtn = UI.MakeButton(win, "Ranking", 90, 22, function()
+        win:Hide()
+        if ns.OpenRanking then ns.OpenRanking("history") end
+    end)
+    rankBtn:SetPoint("LEFT", tabBG, "RIGHT", 6, 0)
 
     win:SetScript("OnShow", function() Refresh() end)
     win:SetScript("OnHide", function()

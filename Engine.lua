@@ -425,6 +425,29 @@ function ns.Debug()
         " · UnitFullName=" .. Show(UnitFullName, "player") ..
         " · GetUnitName=" .. Show(GetUnitName, "player", true) ..
         " · " .. L("nivel", "level") .. "=" .. Show(UnitLevel, "player"))
+    -- Aviso de pocion: que lee el cliente y por que no avisa
+    local ps = ns.PotionState and ns.PotionState() or {}
+    local reasons = {
+        never = L("aún no se ha comprobado", "not checked yet"),
+        off = L("opción desactivada", "option off"),
+        dead = L("estás muerto", "you are dead"),
+        unreadable = "|cffff5555" .. L("vida no legible", "health unreadable") .. "|r",
+        ok = L("vida legible", "health readable"),
+    }
+    line(L("Vida", "Health") .. ": UnitHealth=" .. Show(UnitHealth, "player") ..
+        " · UnitHealthMax=" .. Show(UnitHealthMax, "player") ..
+        " · UnitHealthPercent=" .. Show(UnitHealthPercent, "player") ..
+        " · " .. L("en combate", "in combat") .. "=" .. Show(UnitAffectingCombat, "player"))
+    line(L("Aviso de poción", "Potion alert") .. ": " ..
+        (ns.db.potionAlert and L("activado", "on") or L("desactivado", "off")) ..
+        " (" .. tostring(ns.db.potionThreshold) .. "%) · " .. L("última comprobación", "last check") .. ": " ..
+        tostring(reasons[ps.reason] or ps.reason) .. (ps.pct and string.format(" %.0f%%", ps.pct) or "") ..
+        (ps.hpSecret and (" · |cffff5555" .. L("vida oculta", "health hidden") .. "|r") or "") ..
+        (ps.time and string.format(" (%s %.0f s)", L("hace", "ago"), GetTime() - ps.time) or ""))
+    if ns.radarError then
+        line("|cffff5555" .. L("El radar de enemigos se detuvo por un error", "The enemy radar stopped after an error") ..
+            ":|r " .. ns.radarError)
+    end
     line(L("Forma/perfil", "Form/profile") .. ": " .. ns.CurrentForm() .. " · " .. L("sigilo", "stealth") .. ": " .. tostring(ns.IsStealthed()))
     local p, m = ns.GetPower(cls and cls.powerType)
     line(L("Recurso", "Resource") .. ": " .. (p and (p .. "/" .. m) or unreadable) ..
