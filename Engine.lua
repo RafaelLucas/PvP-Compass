@@ -448,6 +448,14 @@ function ns.Debug()
         line("|cffff5555" .. L("El radar de enemigos se detuvo por un error", "The enemy radar stopped after an error") ..
             ":|r " .. ns.radarError)
     end
+    if ns.RolesDiag then
+        local okR, res = pcall(ns.RolesDiag)
+        if okR then
+            for _, l in ipairs(res) do line(l) end
+        else
+            line("|cffff5555Roles: error en el diagnóstico:|r " .. (ns.isSecret(res) and "<secreto>" or tostring(res)))
+        end
+    end
     line(L("Forma/perfil", "Form/profile") .. ": " .. ns.CurrentForm() .. " · " .. L("sigilo", "stealth") .. ": " .. tostring(ns.IsStealthed()))
     local p, m = ns.GetPower(cls and cls.powerType)
     line(L("Recurso", "Resource") .. ": " .. (p and (p .. "/" .. m) or unreadable) ..

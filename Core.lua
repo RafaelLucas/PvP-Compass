@@ -26,6 +26,9 @@ ns.defaults = {
     finisherCP = 5,
     showEnemies = true,
     showRoles = true,
+    rolePos = "top",
+    roleX = 0,
+    roleY = 0,
     enemySound = true,
     nearbyAlert = true,
     targetAlert = true,
@@ -188,6 +191,8 @@ SlashCmdList["PVPCOMPASS"] = function(msg)
         ns.SetLocked(true)
     elseif msg == "unlock" or msg == "desbloquear" then
         ns.SetLocked(false)
+    elseif msg == "rolestest" or msg == "rolesprueba" then
+        if ns.RolesTest then ns.RolesTest() end
     elseif msg == "reset" then
         ns.ResetPositions()
     elseif msg == "historial" or msg == "history" or msg == "h" then

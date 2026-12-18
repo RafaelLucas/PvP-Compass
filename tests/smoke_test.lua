@@ -186,3 +186,24 @@ test("General: restablecer posiciones en la pagina", function()
     ok(b, "boton")
     ok(b._parent ~= c.PvPCompassOptions, "ya no esta en el pie")
 end)
+
+test("rol en la lista sin transparencia", function()
+    local c = Fresh({ showEnemies = true })
+    c.UnitExists = function(u) return u == "nameplate1" or u == "player" end
+    c.UnitCanAttack = function() return true end
+    c.UnitIsPlayer = function() return true end
+    c.UnitClass = function() return "Paladín", "PALADIN" end
+    c.GetUnitName = function(u) if u == "nameplate1" then return "Calcicus Luminicus" end return "Uiss Sorry" end
+    c.UnitLevel = function() return 38 end
+    c.UnitIsUnit = function() return false end
+    c.UnitHealth = function() return 100 end
+    c.UnitHealthMax = function() return 100 end
+    for _, f in ipairs(c.__allFrames) do local fn = f._scripts.OnUpdate if fn then fn(f, 1) end end
+    local roleTex
+    for _, f in ipairs(c.__allFrames) do
+        if f._kind == "Texture" and f._texture == c.NS.ROLE_TEXTURE and f._parent and f._parent._parent == c.PvPCompassEnemies
+            and f:IsVisible() then roleTex = f end
+    end
+    ok(roleTex, "icono")
+    eq(roleTex:GetAlpha(), 1, "rol posible sin transparencia en la lista")
+end)

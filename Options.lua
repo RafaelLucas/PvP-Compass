@@ -185,6 +185,145 @@ local function BuildAction()
     end
 end
 
+-- Placa de ejemplo para colocar el icono de rol: imita la placa de un enemigo de Forever
+-- (nombre, hermandad, barra de vida con la cifra, emblema de faccion y nivel).
+-- Usa el mismo anclaje que las placas reales (ns.RoleAnchor); el icono se arrastra para afinar.
+local previewIcon
+function ns.RolePreviewIcon() return previewIcon end
+
+local function BuildRolePreview(p, col)
+    local db = ns.db
+    local box = B.Box(p)
+    box:SetSize(240, 116)
+    Place(p, col, box, 122)
+
+    local ex = box:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    ex:SetPoint("TOPLEFT", 8, -6)
+    ex:SetText(T("Ejemplo"))
+
+    local bar = CreateFrame("StatusBar", nil, box)
+    bar:SetSize(124, 14)
+    bar:SetPoint("CENTER", box, "CENTER", 0, -26)
+    bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    bar:SetStatusBarColor(0.93, 0.6, 0.78)
+    bar:SetMinMaxValues(0, 1)
+    bar:SetValue(1)
+    local barBg = bar:CreateTexture(nil, "BACKGROUND")
+    barBg:SetPoint("TOPLEFT", -1, 1)
+    barBg:SetPoint("BOTTOMRIGHT", 1, -1)
+    barBg:SetColorTexture(0, 0, 0, 0.8)
+    local hp = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hp:SetPoint("CENTER")
+    hp:SetText("2.6mil")
+
+    local guild = box:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    guild:SetPoint("BOTTOM", bar, "TOP", 0, 3)
+    guild:SetText("<Amentius Cultui>")
+    local name = box:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    name:SetPoint("BOTTOM", guild, "TOP", 0, 1)
+    name:SetText("Calcicus Luminicus")
+    name:SetTextColor(0.96, 0.55, 0.73)
+
+    local emblem = box:CreateTexture(nil, "ARTWORK")
+    emblem:SetSize(18, 18)
+    emblem:SetPoint("RIGHT", bar, "LEFT", -2, 0)
+    emblem:SetTexture("Interface\\TargetingFrame\\UI-PVP-Horde")
+    emblem:SetTexCoord(0.08, 0.58, 0.05, 0.6)
+
+    local lvl = B.Box(box)
+    lvl:SetSize(22, 18)
+    lvl:SetPoint("LEFT", bar, "RIGHT", 3, 0)
+    local lvlText = lvl:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    lvlText:SetPoint("CENTER")
+    lvlText:SetText("38")
+
+    -- icono de sanador (el mas grande), arrastrable
+    local icon = CreateFrame("Frame", nil, box)
+    icon:SetSize(30, 30)
+    icon:SetFrameLevel(box:GetFrameLevel() + 5)
+    local glow = icon:CreateTexture(nil, "BACKGROUND")
+    glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+    glow:SetBlendMode("ADD")
+    glow:SetVertexColor(0.2, 1, 0.3)
+    glow:SetSize(56, 56)
+    glow:SetPoint("CENTER")
+    local tex = icon:CreateTexture(nil, "ARTWORK")
+    tex:SetAllPoints()
+    tex:SetTexture(ns.ROLE_TEXTURE)
+    tex:SetTexCoord(ns.RoleIconCoords("HEALER"))
+    previewIcon = icon
+
+    local fakePlate = { UnitFrame = { name = name, healthBar = bar } }
+    local function Position()
+        local target, point, rel, x, y = ns.RoleAnchor(fakePlate)
+        icon:ClearAllPoints()
+        icon:SetPoint(point, target, rel, x, y)
+    end
+    local function Changed()
+        Position()
+        RefreshAll()   -- las barras X / Y siguen al arrastre y a los botones
+        if ns.RolePlatesRefresh then ns.RolePlatesRefresh() end
+    end
+
+    -- arrastre: el desplazamiento se guarda en roleX / roleY, entre -100 y 100
+    local limit = ns.ROLE_OFFSET_LIMIT or 100
+    local drag
+    local function Clamp(v) return math.max(-limit, math.min(limit, math.floor(v + 0.5))) end
+    local function ApplyDrag()
+        if not drag then return end
+        local cx, cy = GetCursorPosition()
+        if type(cx) ~= "number" or type(cy) ~= "number" then return end
+        local scale = icon:GetEffectiveScale() or 1
+        if scale == 0 then scale = 1 end
+        db.roleX = Clamp(drag.x + (cx - drag.cx) / scale)
+        db.roleY = Clamp(drag.y + (cy - drag.cy) / scale)
+        Position()
+    end
+    icon:EnableMouse(true)
+    icon:RegisterForDrag("LeftButton")
+    icon:SetScript("OnDragStart", function()
+        local cx, cy = GetCursorPosition()
+        if type(cx) ~= "number" or type(cy) ~= "number" then return end
+        drag = { cx = cx, cy = cy, x = tonumber(db.roleX) or 0, y = tonumber(db.roleY) or 0 }
+    end)
+    icon:SetScript("OnUpdate", function() if drag then ApplyDrag() end end)
+    icon:SetScript("OnDragStop", function()
+        ApplyDrag()
+        drag = nil
+        Changed()
+    end)
+    icon:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(T("Arrastra el icono para afinar la posición."), 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    -- botones de posicion
+    local function SetPos(pos)
+        db.rolePos, db.roleX, db.roleY = pos, 0, 0
+        Changed()
+    end
+    p.cols[col].y = p.cols[col].y + 2
+    local up = Place(p, col, B.Button(p, T("Arriba"), 76, 22, function() SetPos("top") end), 26)
+    local left = B.Button(p, T("Izquierda"), 80, 22, function() SetPos("left") end)
+    left:SetPoint("LEFT", up, "RIGHT", 4, 0)
+    local right = B.Button(p, T("Derecha"), 76, 22, function() SetPos("right") end)
+    right:SetPoint("LEFT", left, "RIGHT", 4, 0)
+    Place(p, col, B.Button(p, T("Restablecer"), 110, 22, function() SetPos("top") end), 28)
+    local function Px(v) return string.format("%d px", v) end
+    Slider(p, col, T("Posición X"), -limit, limit, 1,
+        function() return tonumber(db.roleX) or 0 end,
+        function(v) db.roleX = v; Position(); if ns.RolePlatesRefresh then ns.RolePlatesRefresh() end end, Px)
+    Slider(p, col, T("Posición Y"), -limit, limit, 1,
+        function() return tonumber(db.roleY) or 0 end,
+        function(v) db.roleY = v; Position(); if ns.RolePlatesRefresh then ns.RolePlatesRefresh() end end, Px)
+    Note(p, col, T("Arrastra el icono para afinar la posición. Prueba en el juego con /pvpc rolestest."))
+
+    Track({ Refresh = Position })
+    Position()
+end
+
 local function BuildEnemies()
     local db = ns.db
     local p = NewPage("enemies", T("Enemigos"), T("Detecta jugadores enemigos por sus placas de nombre (tecla V)."))
@@ -213,8 +352,11 @@ local function BuildEnemies()
         end
     end)
 
-    Header(p, 2, T("Consejo"))
-    Note(p, 2, T("Activa las placas de nombre (V) para detectar enemigos. Forever oculta sus casteos y bufos en combate; el panel se guía por tu estado y objetivo."))
+    Header(p, 2, T("Posición del icono de rol"))
+    BuildRolePreview(p, 2)
+
+    Header(p, 1, T("Consejo"))
+    Note(p, 1, T("Activa las placas de nombre (V) para detectar enemigos. Forever oculta sus casteos y bufos en combate; el panel se guía por tu estado y objetivo."))
 end
 
 local function BuildPotion()

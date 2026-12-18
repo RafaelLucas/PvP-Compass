@@ -2,7 +2,7 @@
 ## Title: PvP Compass
 ## Notes: Asistente de PvP / PvP assistant for WoW Forever: acciones, enemigos cercanos, historial y mapa / actions, nearby enemies, history and map.
 ## Author: Rafael
-## Version: 0.12.1
+## Version: 0.13.3
 ## IconTexture: Interface\Icons\Ability_Druid_CatForm
 ## SavedVariables: PvPCompassDB
 

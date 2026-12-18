@@ -8,7 +8,7 @@ Addon de PvP para **todas las clases** de **WoW Forever** (guerrero, paladín, c
 
 - **Panel de acción:** un icono con la siguiente acción según tu clase, forma, sigilo, alcance, puntos de combo y cooldowns, con su nombre, la tecla asignada y los puntos de combo debajo. El borde cambia de color en sigilo.
 - **Enemigos cercanos:** lista de jugadores enemigos (por placas de nombre) con clase, nombre y nivel. Avisa en pantalla cuando uno aparece (icono y color de clase, nombre completo, nivel y hermandad) o cuando te targetea ("TE ESTÁ TARGETEANDO" y quién es). Cada aviso se puede desactivar. Un clic sobre un nombre lo marca con la calavera del juego.
-- **Rol del enemigo:** un icono de tanque, sanador o DPS encima de la placa de cada jugador enemigo y en la lista de enemigos cercanos, para saber a quién atacar primero. El sanador se ve grande y con brillo verde. Si el rol es una suposición por la clase sale atenuado y con "?"; pasa a seguro cuando se ve una pista de talento (por ejemplo, Forma de las Sombras o Presteza de la naturaleza). Se recuerda 60 días y se quita en Ajustes > Enemigos.
+- **Rol del enemigo:** un icono de tanque, sanador o DPS encima de la placa de cada jugador enemigo y en la lista de enemigos cercanos, para saber a quién atacar primero. El sanador se ve grande y con brillo verde. Si el rol es una suposición por la clase sale atenuado y con "?"; pasa a seguro cuando se ve una pista de talento (por ejemplo, Forma de las Sombras o Presteza de la naturaleza). Se recuerda 60 días y se quita en Ajustes > Enemigos. Su posición (encima del nombre, a la izquierda o a la derecha de la barra de vida) se elige en Ajustes > Enemigos sobre una placa de ejemplo, y se afina arrastrando el icono o con las barras Posición X y Posición Y.
 - **Aviso de poción:** con poca vida aparece "¡Tómate la Poti!" con el icono de la poción de vida a cada lado y tu porcentaje de vida debajo. Tiene prioridad sobre los avisos de enemigos. El límite de vida se ajusta en Ajustes > Poción.
 - **Anuncio en hermandad (opcional):** cada victoria se anuncia con tu nombre completo y tu nivel, por ejemplo `Uiss Sorry (nivel 38) ha matado a Usoo Lala (Cazador, nivel 34)`.
 - **Ranking PvP de hermandad:** podio Top 5 y tabla con Total, Mundo, BG, cada campo de batalla, Muertes, K/D y % de victorias, de siempre, del mes o de la semana, con filtro por clase. Los datos se comparten solos con los miembros de la hermandad que tengan el addon y se reenvían entre ellos, así que aparecen todos aunque no estén conectados. Solo salen quienes usan PvP Compass.
@@ -49,7 +49,8 @@ npm test
 | `/pvpc roles` | *(temporal)* Durante 2 minutos comprueba qué datos de los enemigos deja leer el juego (para mejorar la deducción de roles en campos de batalla) |
 | `/pvpc reset` | Restablece las posiciones |
 | `/pvpc en` · `/pvpc es` | Cambia el idioma a inglés o español (recarga la interfaz) |
-| `/pvpc debug` | Diagnóstico: hechizos, estado, mapa y datos guardados |
+| `/pvpc rolestest` | *(temporal)* Durante 60 s pone el icono de rol en todas las placas, también las de PNJ, para comprobar que se ve |
+| `/pvpc debug` | Diagnóstico: hechizos, estado, mapa, iconos de rol y datos guardados |
 
 ## Limitaciones conocidas
 

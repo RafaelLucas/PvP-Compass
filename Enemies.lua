@@ -483,11 +483,12 @@ local function Render()
             local r, g, b = ClassColor(e.class)
             local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[e.class]
             if coords then row.icon:SetTexCoord(unpack(coords)) else row.icon:SetTexCoord(0, 1, 0, 1) end
-            local role, sure
-            if db.showRoles and ns.RoleGet then role, sure = ns.RoleGet(e.name, e.class) end
+            -- en la lista el icono va siempre nitido, sin transparencia (tambien si el rol es una suposicion)
+            local role
+            if db.showRoles and ns.RoleGet then role = ns.RoleGet(e.name, e.class) end
             if role and ns.RoleIconCoords then
                 row.role:SetTexCoord(ns.RoleIconCoords(role))
-                row.role:SetAlpha(sure and 1 or 0.55)
+                row.role:SetAlpha(1)
                 row.role:Show()
             else
                 row.role:Hide()

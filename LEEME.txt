@@ -1,4 +1,4 @@
-PvP Compass v0.12.1  (todas las clases, WoW Forever)
+PvP Compass v0.13.3  (todas las clases, WoW Forever)
 
 INSTALAR
 1. Cierra el juego.
@@ -19,7 +19,8 @@ COMANDOS
 /pvpc unlock     mover los paneles (arrastrar) · /pvpc lock para fijarlos
 /pvpc icono      mostrar u ocultar el panel de accion
 /pvpc reset      restablecer posiciones
-/pvpc debug      diagnostico: estado, mapa, historial y calaveras guardadas/dibujadas
+/pvpc rolestest  (temporal) 60 s con icono de rol en todas las placas, tambien PNJ
+/pvpc debug      diagnostico: estado, mapa, iconos de rol, historial y calaveras
 /pvpc marcar     prueba el marcado con calavera sobre tu objetivo actual
 /pvpc poti       muestra el aviso de pocion para comprobar que se ve
 /pvpc roles      (temporal) prueba 2 min que datos de los enemigos deja leer el juego
@@ -63,6 +64,9 @@ Encima de la placa de cada jugador enemigo sale un icono: tanque, sanador o
 DPS. El sanador va grande y con brillo verde para verlo rapido. Si es una
 suposicion por su clase, sale atenuado y con "?". El addon recuerda lo que
 ha visto de cada enemigo 60 dias. Se quita en Ajustes > Enemigos.
+Posicion: en Ajustes > Enemigos hay una placa de ejemplo. Elige Arriba
+(encima del nombre), Izquierda o Derecha y afinalo arrastrando el icono
+o con las barras Posicion X y Posicion Y.
 
 LISTA DE ENEMIGOS
 Avisos en pantalla: enemigo cerca (clase, nombre, nivel y hermandad) y

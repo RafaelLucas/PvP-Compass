@@ -2,6 +2,66 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.13.3]
+
+### Cambiado
+
+- En la lista de enemigos cercanos, el icono de rol va siempre sin transparencia, también cuando el rol es una suposición por la clase. En las placas se sigue viendo atenuado y con "?".
+
+## [0.13.2]
+
+### Cambiado
+
+- El icono de rol se puede desplazar hasta 100 px en cada sentido (antes 60), con las barras Posición X y Posición Y o arrastrándolo.
+
+## [0.13.1]
+
+### Añadido
+
+- Barras **Posición X** y **Posición Y** (de -60 a 60 px) bajo la placa de ejemplo. Van sincronizadas con el arrastre del icono y con los botones de posición.
+
+### Corregido
+
+- El icono de rol salía recortado y oscuro: se cogía un trozo equivocado de la textura de roles. Ahora usa los cuadros correctos (67/256, los de `GetTexCoordsForRole`), en las placas y en la lista de enemigos.
+- La nota "Consejo" de Ajustes > Enemigos pasa a la columna izquierda para dejar sitio a las barras.
+
+## [0.13.0]
+
+### Añadido
+
+- **Posición del icono de rol** en Ajustes > Enemigos:
+  - Una placa de ejemplo que imita la de un enemigo: nombre, hermandad, barra con la cifra, emblema y nivel.
+  - Botones **Arriba**, **Izquierda**, **Derecha** y **Restablecer**.
+  - Arrastrando el icono del ejemplo se afina la posición, hasta 60 px en cada sentido. Las placas del juego se actualizan al momento.
+
+### Corregido
+
+- En las placas de enemigo con barra de vida, el icono tapaba el nombre: se anclaba al borde superior de la placa, que allí queda a la altura del nombre. Ahora "Arriba" lo pone encima del nombre. "Izquierda" y "Derecha" lo colocan junto a la barra de vida, por fuera del emblema de facción y de la caja del nivel.
+- El rol posible se veía poco: el icono pasa del 55 % al 70 % de opacidad y el "?" es más grande.
+
+## [0.12.4]
+
+### Añadido
+
+- `/pvpc rolestest` (temporal): durante 60 s pone el icono de rol en todas las placas, también las de PNJ, para comprobar en el juego que el icono se ve y dónde queda.
+
+### Cambiado
+
+- `/pvpc debug` ya no intenta medir las placas: en Forever son regiones restringidas, y medirlas daba error y marcaba el addon ("Lua Taint").
+- Ahora enseña primero las placas de jugadores, con un resumen de cuántas hay de PNJ.
+
+## [0.12.3]
+
+### Corregido
+
+- `/pvpc debug` se cortaba al llegar a los iconos de rol si el juego ocultaba la posición de la placa (valor secreto). Ahora cada dato se lee por separado: lo oculto sale como `<secreto>`, y si algo falla se indica en su línea sin detener el resto del diagnóstico.
+
+## [0.12.2]
+
+### Añadido
+
+- `/pvpc debug` muestra el estado de los iconos de rol y, para cada placa enemiga visible, por qué se muestra o no su icono: placa encontrada o bloqueada, rol, textura y posición. Sirve para investigar que el icono no aparezca en el juego.
+
 ## [0.12.1]
 
 ### Cambiado

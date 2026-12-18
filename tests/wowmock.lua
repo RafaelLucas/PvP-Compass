@@ -60,6 +60,10 @@ function Frame:SetShown(v) if v then self:Show() else self:Hide() end end
 function Frame:CreateTexture() return NewObj("Texture", self) end
 function Frame:CreateFontString() return NewObj("FontString", self) end
 function Frame:SetText(t) self._text = t end
+function Frame:SetPoint(...) self._points = self._points or {}; self._points[#self._points + 1] = { ... } end
+function Frame:ClearAllPoints() self._points = {} end
+function Frame:SetAlpha(a) self._alpha = a end
+function Frame:GetAlpha() return self._alpha or 1 end
 function Frame:SetTexture(t) self._texture = t end
 function Frame:SetWordWrap(v) self._wrap = v end
 function Frame:SetMaxLines(n) self._maxLines = n end
@@ -196,6 +200,8 @@ function GetGuildRosterInfo() return nil end
 C_GuildInfo = { GuildRoster = function() end }
 C_NamePlate = { GetNamePlateForUnit = function() return nil end }
 function GetCVar() return "1" end
+__cursor = { 0, 0 }
+function GetCursorPosition() return __cursor[1], __cursor[2] end
 function ReloadUI() print("[reload]") end
 function PlaySound() end
 function geterrorhandler() return function(e) error(e, 0) end end

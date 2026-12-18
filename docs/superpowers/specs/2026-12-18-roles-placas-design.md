@@ -103,3 +103,17 @@ En campos de batalla y en PvP de mundo, Rafael quiere saber **a quién atacar pr
 - La medida exacta de los iconos y su separación del nombre.
 - La textura del brillo verde.
 - Los identificadores de hechizo exactos de cada pista (se comprueban contra los de la versión clásica; se mantiene el respaldo por nombre).
+
+## Ampliación aprobada: posición del icono (v0.13.0)
+
+- **Por qué:** en las placas de enemigo con barra de vida, el borde superior del marco queda a la altura del nombre y el icono lo tapaba. En la captura de Calcicus, el icono atenuado de "sanador posible" tapaba la "L". Además, Rafael quiere poder poner el icono a la izquierda o a la derecha.
+- **Anclaje:** se ancla a partes de la placa que el juego deja usar, sin medirlas, porque son regiones restringidas.
+  - **Arriba** (por defecto): encima del texto del nombre (`UnitFrame.name`). Si no existe, encima de la barra de vida; y si tampoco, encima de la placa.
+  - **Izquierda:** a la izquierda de la barra de vida, por fuera del emblema de facción (22 px).
+  - **Derecha:** a la derecha de la barra, por fuera de la caja del nivel (28 px).
+  - Ajuste fino con un desplazamiento X/Y de -100 a 100 px (ampliado desde 60 en la 0.13.2).
+- **Ajustes > Enemigos:** una placa de ejemplo que imita la del juego: nombre, hermandad, barra con la cifra, emblema y nivel.
+  - Botones Arriba, Izquierda, Derecha y Restablecer.
+  - El icono del ejemplo se arrastra para afinar la posición, y las placas del juego se actualizan al momento.
+- **"?" más visible:** letra de 16 en vez de 12, y el icono posible al 70 % de opacidad en vez del 55 %.
+- *Llamada del constructor:* el ejemplo muestra solo el icono de sanador, que es el más grande. Los de tanque y DPS usan el mismo punto de anclaje.
